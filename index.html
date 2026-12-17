@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bivrotha cold-start demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 680px; margin: 2rem auto; }
+      li { margin: 0.4rem 0; }
+      .tag { font-size: 0.8em; padding: 1px 6px; border-radius: 4px; background: #eee; }
+      .network { background: #dde8ff; }
+      small { color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>First visit</h1>
+    <p>
+      This page has no history for you. If another site in the network knows your interests and
+      you allow network personalization, they show below at once.
+    </p>
+    <label><input type="checkbox" id="network" /> Allow network personalization</label>
+    <button type="button" id="go">Save and personalise</button>
+    <p id="state" role="status"></p>
+    <ul id="interests"></ul>
+
+    <script type="module">
+      import * as bv from "https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.1/dist/full.js";
+
+      let granted = false;
+      const listeners = new Set();
+      const gate = {
+        status: (p) =>
+          granted && (p === "personalization" || p === "analytics") ? "granted" : "unknown",
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+      };
+      bv.init({ propertyKey: __PROPERTY_KEY__, consent: gate });
+      const say = (t) => (document.getElementById("state").textContent = t);
+
+      document.getElementById("go").onclick = async () => {
+        const network = document.getElementById("network").checked;
+        // the SDK keeps no id before consent: grant first, then record the choice for that id
+        granted = true;
+        listeners.forEach((fn) => fn());
+        await bv.ready();
+        const subject = bv.getAnonymousId();
+        await fetch("/consent", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ subject, network }),
+        });
+        const doc = await bv.profile({ include: ["interests"], explain: true });
+        const list = document.getElementById("interests");
+        list.replaceChildren();
+        const items = doc?.interests ?? [];
+        say(
+          items.length
+            ? `${items.length} interest(s), as of ${doc.asOf} (arm: ${doc.access?.networkArm})`
+            : "No interests yet: no network history for you, or network personalization is off.",
+        );
+        for (const i of items) {
+          const li = document.createElement("li");
+          const why = (i.explain ?? [])
+            .map((e) =>
+              e.source === "network" ? `network, last signal ${e.at}` : `event ${e.eventId}`,
+            )
+            .join("; ");
+          li.innerHTML = `<b></b> <span class="tag"></span> <small></small>`;
+          li.querySelector("b").textContent = `${i.node} ${i.score}`;
+          li.querySelector(".tag").textContent = i.source;
+          li.querySelector(".tag").classList.toggle("network", i.source === "network");
+          li.querySelector("small").textContent = why;
+          list.append(li);
+        }
+      };
+    </script>
+  </body>
+</html>
