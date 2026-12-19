@@ -6,7 +6,7 @@ very first page, before they have any events on this site (spec PRO-5).
 ```bash
 BIVROTHA_PROPERTY_ID=<property uuid> \
 BIVROTHA_API_KEY=<property secret, bvk_...> \
-BIVROTHA_PROPERTY_KEY=<public key, pk_...> \
+BIVROTHA_PROPERTY_KEY=<public key, bvp_...> \
 node server.js
 ```
 

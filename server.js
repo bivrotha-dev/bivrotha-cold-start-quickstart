@@ -1,7 +1,7 @@
 // Cold-start demo (PRO-5): a first-time visitor who granted network personalization sees
 // network-derived interests on their very first page. No dependencies: `node server.js`.
 //
-//   BIVROTHA_PROPERTY_ID=... BIVROTHA_API_KEY=bvk_... BIVROTHA_PROPERTY_KEY=pk_... node server.js
+//   BIVROTHA_PROPERTY_ID=... BIVROTHA_API_KEY=bvk_... BIVROTHA_PROPERTY_KEY=bvp_... node server.js
 //
 // The secret stays on this server; the page only ever holds the public property key.
 import { readFileSync } from "node:fs";
